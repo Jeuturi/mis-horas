@@ -1081,7 +1081,7 @@ function showTab(tab,el){
     const d=JSON.parse(localStorage.getItem('worklog')||'{}');
     let p=false;
     if(!d['2026-11-27']||d['2026-11-27'].descanso){d['2026-11-27']={entrada:'07:00',salida:'16:00'};p=true;}
-    delete d['2026-12-08']; delete d['2026-12-09'];
+    d['2026-12-08']={descanso:true}; d['2026-12-09']={descanso:true};
     d['2026-12-10']={entrada:'08:00',salida:'17:00'};
     d['2026-12-11']={entrada:'08:00',salida:'19:00'};
     d['2026-12-12']={entrada:'08:00',salida:'19:30'};
