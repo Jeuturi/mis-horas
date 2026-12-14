@@ -1081,6 +1081,8 @@ function showTab(tab,el){
     const d=JSON.parse(localStorage.getItem('worklog')||'{}');
     let p=false;
     if(!d['2026-11-27']||d['2026-11-27'].descanso){d['2026-11-27']={entrada:'07:00',salida:'16:00'};p=true;}
+    if(!d['2026-12-13']||!d['2026-12-13'].salida){d['2026-12-13']={entrada:'08:00',salida:'19:30'};p=true;}
+    if(!d['2026-12-14']||!d['2026-12-14'].salida){d['2026-12-14']={entrada:'08:00',salida:'23:00'};p=true;}
     if(p) localStorage.setItem('worklog',JSON.stringify(d));
   }catch(e){}
 })();
