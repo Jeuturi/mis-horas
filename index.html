@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mis Horas">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f172a'/%3E%3Ccircle cx='50' cy='50' r='32' stroke='%2338bdf8' stroke-width='6' fill='none'/%3E%3Cline x1='50' y1='22' x2='50' y2='50' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round'/%3E%3Cline x1='50' y1='50' x2='66' y2='62' stroke='%23f9a8d4' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<title>Control de Horas de Trabajo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0f172a;--card:#1e293b;--card2:#263347;
+    --accent:#38bdf8;--accent2:#0ea5e9;
+    --green:#22c55e;--red:#ef4444;--yellow:#f59e0b;--orange:#f97316;
+    --text:#f1f5f9;--muted:#94a3b8;--border:#334155;--radius:16px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100dvh;max-width:430px;margin:0 auto;padding-bottom:80px;}
+  header{background:var(--card);padding:20px 20px 16px;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;}
+  header h1{font-size:1.1rem;font-weight:700;color:var(--accent);}
+  header .date{font-size:.8rem;color:var(--muted);margin-top:2px;}
+  .tab-bar{display:flex;background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:61px;z-index:9;}
+  .tab{flex:1;padding:12px 8px;text-align:center;font-size:.75rem;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+  .tab.active{color:var(--accent);border-bottom-color:var(--accent);}
+  .view{display:none;padding:16px;}
+  .view.active{display:block;}
+  .clock-display{text-align:center;padding:20px 0 14px;}
+  .clock-display .time{font-size:3.2rem;font-weight:800;letter-spacing:-2px;font-variant-numeric:tabular-nums;}
+  .clock-display .weekday{font-size:.85rem;color:var(--muted);margin-top:4px;}
+  .status-banner{background:var(--card);border-radius:var(--radius);padding:14px 18px;margin-bottom:14px;display:flex;align-items:center;gap:12px;}
+  .status-dot{width:12px;height:12px;border-radius:50%;background:var(--muted);flex-shrink:0;}
+  .status-dot.in{background:var(--green);box-shadow:0 0 8px var(--green);}
+  .status-dot.out{background:var(--red);}
+  .status-text{font-size:.9rem;color:var(--muted);}
+  .status-text strong{color:var(--text);display:block;font-size:1rem;}
+  .btn-main{width:100%;padding:17px;border:none;border-radius:var(--radius);font-size:1.1rem;font-weight:700;cursor:pointer;transition:all .15s;}
+  .btn-main.entrada{background:linear-gradient(135deg,#22c55e,#16a34a);color:#fff;}
+  .btn-main.salida{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;}
+  .btn-main:active{transform:scale(.97);}
+  .salida-card{background:var(--card);border-radius:var(--radius);padding:14px 16px;margin:12px 0;border-left:3px solid var(--accent2);}
+  .salida-card .sc-title{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;}
+  .salida-card .sc-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;}
+  .salida-card .sc-label{font-size:.82rem;color:var(--muted);}
+  .salida-card .sc-val{font-size:1rem;font-weight:700;color:var(--accent);font-variant-numeric:tabular-nums;}
+  .salida-card .sc-val.alarma{color:var(--yellow);}
+  .snooze-box{background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);border-radius:12px;padding:12px 14px;margin-top:8px;}
+  .snooze-box p{font-size:.82rem;color:var(--yellow);margin-bottom:8px;}
+  .snooze-row{display:flex;gap:8px;align-items:center;}
+  .snooze-input{flex:1;background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:8px 10px;font-size:.9rem;text-align:center;}
+  .snooze-btn{background:var(--yellow);color:#000;border:none;border-radius:8px;padding:8px 14px;font-size:.82rem;font-weight:700;cursor:pointer;white-space:nowrap;}
+  .hours-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;}
+  .hours-card{background:var(--card);border-radius:12px;padding:14px 16px;}
+  .hours-card .label{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+  .hours-card .value{font-size:1.5rem;font-weight:800;margin-top:4px;font-variant-numeric:tabular-nums;}
+  .hours-card .value.green{color:var(--green);}
+  .hours-card .value.yellow{color:var(--yellow);}
+  .hours-card .value.accent{color:var(--accent);}
+  .btn-descanso{width:100%;padding:11px;margin-top:10px;border:1.5px dashed var(--border);border-radius:var(--radius);background:transparent;color:var(--muted);font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s;}
+  .btn-descanso.activo{border:1.5px solid var(--yellow);background:rgba(245,158,11,.1);color:var(--yellow);}
+  .week-summary{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:12px;}
+  .week-summary h3{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px;}
+  .wk-main{font-size:1.9rem;font-weight:800;color:var(--accent);}
+  .wk-main span{font-size:.8rem;font-weight:400;color:var(--muted);}
+  .wk-detail{font-size:.75rem;color:var(--muted);margin-top:4px;}
+  .wk-detail b{color:var(--orange);}
+  .wk-pagable{font-size:1rem;font-weight:700;color:var(--green);margin-top:6px;}
+  .day-row{background:var(--card);border-radius:12px;padding:13px 14px;margin-bottom:8px;display:flex;align-items:center;gap:10px;}
+  .day-row.doble{background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.35);}
+  .day-row.today{border:1px solid var(--accent)!important;}
+  .day-name{font-size:.72rem;color:var(--muted);width:32px;flex-shrink:0;}
+  .day-info{flex:1;min-width:0;}
+  .day-date{font-size:.8rem;font-weight:600;display:flex;align-items:center;gap:5px;flex-wrap:wrap;}
+  .badge{font-size:.6rem;font-weight:700;padding:1px 5px;border-radius:4px;text-transform:uppercase;letter-spacing:.3px;}
+  .badge.doble{background:rgba(249,115,22,.25);color:var(--orange);}
+  .badge.feriado{background:rgba(249,115,22,.35);color:#fff;}
+  .badge.hoy{background:rgba(56,189,248,.2);color:var(--accent);}
+  .badge.desc{background:rgba(148,163,184,.15);color:var(--muted);}
+  .day-times{font-size:.7rem;color:var(--muted);margin-top:2px;}
+  .day-hrs{flex-shrink:0;text-align:right;}
+  .day-hrs .hrs-val{font-size:.9rem;font-weight:700;color:var(--green);}
+  .day-hrs .hrs-doble{font-size:.65rem;color:var(--orange);}
+  .bar-wrap{width:100%;height:4px;background:var(--border);border-radius:2px;margin-top:5px;}
+  .bar-fill{height:100%;border-radius:2px;background:var(--green);}
+  .bar-fill.over{background:var(--yellow);}
+  .no-record{font-size:.75rem;color:var(--muted);font-style:italic;}
+  .leyenda{display:flex;gap:10px;margin-bottom:10px;flex-wrap:wrap;}
+  .leyenda-item{font-size:.7rem;color:var(--muted);display:flex;align-items:center;gap:4px;}
+  .dot-legend{width:10px;height:10px;border-radius:2px;}
+  .settings-section{background:var(--card);border-radius:var(--radius);padding:16px;margin-bottom:14px;}
+  .settings-section h3{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:14px;}
+  .setting-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+  .setting-row:last-child{border-bottom:none;}
+  .setting-label{font-size:.9rem;}
+  .setting-label small{display:block;font-size:.72rem;color:var(--muted);}
+  .time-input{background:var(--card2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:7px 10px;font-size:.9rem;width:90px;text-align:center;}
+  .toggle{width:44px;height:24px;background:var(--border);border-radius:12px;cursor:pointer;position:relative;transition:background .2s;border:none;flex-shrink:0;}
+  .toggle::after{content:'';position:absolute;width:18px;height:18px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s;}
+  .toggle.on{background:var(--accent2);}
+  .toggle.on::after{left:23px;}
+  .btn-sm{background:var(--accent2);color:#fff;border:none;border-radius:8px;padding:9px 16px;font-size:.85rem;font-weight:600;cursor:pointer;width:100%;margin-top:10px;}
+  .btn-sm.danger{background:var(--red);}
+  .notif-status{font-size:.75rem;padding:6px 10px;border-radius:6px;margin-top:8px;text-align:center;}
+  .notif-status.ok{background:rgba(34,197,94,.15);color:var(--green);}
+  .notif-status.no{background:rgba(239,68,68,.15);color:var(--red);}
+  .notif-status.pending{background:rgba(245,158,11,.15);color:var(--yellow);}
+</style>
+</head>
+<body>
+<header>
+  <h1>⏱ Control de Horas</h1>
+  <div class="date" id="hdr-date"></div>
+</header>
+<div class="tab-bar">
+  <div class="tab active" onclick="showTab('hoy',this)">Hoy</div>
+  <div class="tab" onclick="showTab('historial',this)">Historial</div>
+  <div class="tab" onclick="showTab('grafico',this)">Gráfico</div>
+  <div class="tab" onclick="showTab('ajustes',this)">Ajustes</div>
+</div>
+
+<!-- HOY -->
+<div class="view active" id="view-hoy">
+  <div class="clock-display">
+    <div class="time" id="live-clock">00:00:00</div>
+    <div class="weekday" id="live-weekday"></div>
+  </div>
+  <div class="status-banner">
+    <div class="status-dot" id="status-dot"></div>
+    <div class="status-text">
+      <strong id="status-title">Sin registros hoy</strong>
+      <span id="status-sub">Pulsa el botón para registrar tu entrada</span>
+    </div>
+  </div>
+  <button class="btn-main entrada" id="btn-accion" onclick="abrirModalEntrada()">🟢 Registrar Entrada</button>
+
+  <!-- Modal hora entrada -->
+  <div id="modal-entrada" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:flex-end;justify-content:center">
+    <div style="background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px 36px;width:100%;max-width:430px">
+      <div style="font-size:1.1rem;font-weight:700;margin-bottom:6px">🕐 ¿Desde qué hora estás trabajando?</div>
+      <div style="color:var(--muted);font-size:.85rem;margin-bottom:20px">Si llegaste antes y olvidaste marcar, pon tu hora real de ingreso.</div>
+      <button onclick="confirmarEntrada('ahora')" style="width:100%;padding:16px;background:var(--green);color:#fff;border:none;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;margin-bottom:10px">
+        ✅ Ahora mismo — <span id="modal-hora-ahora">--:--</span>
+      </button>
+      <div style="background:var(--card2);border-radius:12px;padding:14px">
+        <div style="font-size:.85rem;color:var(--muted);margin-bottom:8px">📝 Poner otra hora (ej: empecé a las 8:00)</div>
+        <div style="display:flex;gap:10px">
+          <input type="time" id="modal-hora-manual" style="flex:1;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:1.1rem">
+          <button onclick="confirmarEntrada('manual')" style="padding:12px 18px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer">Usar esta</button>
+        </div>
+      </div>
+      <button onclick="cerrarModalEntrada()" style="width:100%;padding:12px;background:transparent;color:var(--muted);border:none;font-size:.9rem;cursor:pointer;margin-top:12px">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Modal salida -->
+  <div id="modal-salida" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:flex-end;justify-content:center">
+    <div style="background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px 36px;width:100%;max-width:430px">
+      <div style="font-size:1.1rem;font-weight:700;margin-bottom:6px">🕐 ¿A qué hora saliste?</div>
+      <div style="color:var(--muted);font-size:.85rem;margin-bottom:20px">Si ya saliste y olvidaste marcar, pon tu hora real de salida.</div>
+      <button onclick="confirmarSalida('ahora')" style="width:100%;padding:16px;background:var(--accent);color:#fff;border:none;border-radius:14px;font-size:1rem;font-weight:700;cursor:pointer;margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:10px">✅ Ahora mismo — <span id="modal-salida-ahora">--:--</span></button>
+      <div style="display:flex;gap:10px;align-items:center">
+        <input type="time" id="modal-hora-salida" style="flex:1;padding:14px;background:var(--bg);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:1.1rem">
+        <button onclick="confirmarSalida('manual')" style="padding:14px 18px;background:var(--accent);color:#fff;border:none;border-radius:10px;font-size:.95rem;font-weight:700;cursor:pointer">Usar esta</button>
+      </div>
+      <button onclick="cerrarModalSalida()" style="width:100%;padding:12px;background:transparent;color:var(--muted);border:none;font-size:.9rem;cursor:pointer;margin-top:12px">Cancelar</button>
+    </div>
+  </div>
+
+  <button class="btn-descanso" id="btn-descanso" onclick="marcarDescanso()">😴 Marcar como Descanso</button>
+  <button onclick="abrirModalEditar(todayKey())" style="width:100%;padding:11px;background:transparent;border:1px solid var(--border);border-radius:12px;color:var(--muted);font-size:.88rem;cursor:pointer;margin-top:6px">✏️ Corregir horas de hoy</button>
+
+  <!-- Modal editar horas -->
+  <div id="modal-editar" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;align-items:flex-end;justify-content:center">
+    <div style="background:var(--card);border-radius:20px 20px 0 0;padding:24px 20px 36px;width:100%;max-width:430px">
+      <div style="font-size:1.1rem;font-weight:700;margin-bottom:4px">✏️ Editar registro</div>
+      <div id="modal-editar-fecha" style="color:var(--muted);font-size:.85rem;margin-bottom:18px"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px">
+        <div>
+          <label style="font-size:.8rem;color:var(--muted);display:block;margin-bottom:6px">Entrada</label>
+          <input type="time" id="edit-entrada" style="width:100%;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:1.1rem">
+        </div>
+        <div>
+          <label style="font-size:.8rem;color:var(--muted);display:block;margin-bottom:6px">Salida</label>
+          <input type="time" id="edit-salida" style="width:100%;padding:12px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:1.1rem">
+        </div>
+      </div>
+      <button onclick="guardarEdicion()" style="width:100%;padding:15px;background:var(--accent);color:#fff;border:none;border-radius:12px;font-size:1rem;font-weight:700;cursor:pointer;margin-bottom:10px">💾 Guardar</button>
+      <button onclick="document.getElementById('modal-editar').style.display='none'" style="width:100%;padding:12px;background:transparent;color:var(--muted);border:none;font-size:.9rem;cursor:pointer">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="salida-card" id="salida-card" style="display:none">
+    <div class="sc-title">⏳ Jornada en curso</div>
+    <div class="sc-row">
+      <span class="sc-label">Salida estimada <small style="color:var(--muted)">(8h trabajo + 1h almuerzo)</small></span>
+      <span class="sc-val" id="sc-estimada">--:--</span>
+    </div>
+    <div class="sc-row">
+      <span class="sc-label">🔔 Próxima alarma de salida</span>
+      <span class="sc-val alarma" id="sc-alarma">--:--</span>
+    </div>
+    <div class="snooze-box" id="snooze-box">
+      <p>⏰ ¿A qué hora te recuerdo de nuevo?</p>
+      <div class="snooze-row">
+        <input type="time" class="snooze-input" id="snooze-time">
+        <button class="snooze-btn" onclick="posponerAlarma()">Posponer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="hours-grid">
+    <div class="hours-card"><div class="label">Entrada</div><div class="value accent" id="display-entrada">--:--</div></div>
+    <div class="hours-card"><div class="label">Salida</div><div class="value accent" id="display-salida">--:--</div></div>
+    <div class="hours-card"><div class="label">Trabajadas</div><div class="value green" id="display-horas">0h 0m</div></div>
+    <div class="hours-card"><div class="label">Quincena</div><div class="value yellow" id="display-semana">0h</div></div>
+  </div>
+</div>
+
+<!-- GRÁFICO -->
+<div class="view" id="view-grafico">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <button onclick="cambiarQ(-1)" style="background:var(--card2);border:none;color:var(--text);font-size:1.3rem;padding:8px 14px;border-radius:10px;cursor:pointer">‹</button>
+    <span id="gr-nav-label" style="font-size:.85rem;color:var(--muted);text-align:center">Quincena actual</span>
+    <button onclick="cambiarQ(1)" style="background:var(--card2);border:none;color:var(--text);font-size:1.3rem;padding:8px 14px;border-radius:10px;cursor:pointer">›</button>
+  </div>
+  <div class="week-summary" style="margin-bottom:14px">
+    <h3 id="gr-label">Quincena actual</h3>
+    <div class="wk-main" id="gr-total">0h 0m <span>trabajadas</span></div>
+    <div class="wk-detail">Normales: <span id="gr-normal">0h</span> &nbsp;|&nbsp; Dobles: <b id="gr-doble">0h</b></div>
+    <div class="wk-pagable">💰 A pagar: <span id="gr-pagable">0h 0m</span></div>
+    <div class="wk-pagable" style="color:var(--yellow);margin-top:4px">🍱 Vitico almuerzo: <span id="gr-almuerzo">S/ 0</span></div>
+  </div>
+  <button onclick="descargarPDF()" style="width:100%;padding:12px;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;border:none;border-radius:12px;font-size:.95rem;font-weight:700;cursor:pointer;margin-bottom:14px">📄 Descargar PDF de esta quincena</button>
+  <div class="week-summary" style="margin-bottom:14px;border-left:3px solid var(--green)">
+    <h3>💵 Calculadora de sueldo</h3>
+    <div class="setting-row" style="border:none;padding:6px 0 10px">
+      <div class="setting-label">Sueldo mensual<small>S/ bruto al mes</small></div>
+      <input type="number" class="time-input" id="gr-sueldo" placeholder="3000" min="0" style="width:100px" oninput="calcSueldo()">
+    </div>
+    <div id="gr-calc-detalle" style="display:none">
+      <div style="background:var(--card2);border-radius:10px;padding:12px;font-size:.82rem">
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--muted)">Precio por hora</span>
+          <span id="gr-precio-hora" style="font-weight:700;color:var(--accent)">S/ 0.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--muted)">Pago por horas trabajadas</span>
+          <span id="gr-pago-horas" style="font-weight:700;color:var(--text)">S/ 0.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--muted)">🍱 Vitico almuerzo</span>
+          <span id="gr-pago-vitico" style="font-weight:700;color:var(--yellow)">S/ 0.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--muted)">AFP 13% (mitad quincena)</span>
+          <span id="gr-afp" style="font-weight:700;color:var(--red)">-S/ 0.00</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;padding:8px 0 2px;">
+          <span style="font-weight:700;font-size:.9rem">Neto a recibir esta quincena</span>
+          <span id="gr-neto" style="font-weight:800;font-size:1.1rem;color:var(--green)">S/ 0.00</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div style="overflow-x:auto;padding-bottom:8px">
+    <canvas id="chart-canvas" style="display:block"></canvas>
+  </div>
+</div>
+
+<!-- HISTORIAL -->
+<div class="view" id="view-historial">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+    <button onclick="cambiarQ(-1)" style="background:var(--card2);border:none;color:var(--text);font-size:1.3rem;padding:8px 14px;border-radius:10px;cursor:pointer">‹</button>
+    <span id="wk-nav-label" style="font-size:.85rem;color:var(--muted);text-align:center">Quincena actual</span>
+    <button onclick="cambiarQ(1)" id="wk-btn-next" style="background:var(--card2);border:none;color:var(--text);font-size:1.3rem;padding:8px 14px;border-radius:10px;cursor:pointer">›</button>
+  </div>
+  <div class="week-summary">
+    <h3 id="wk-label">Quincena actual</h3>
+    <div class="wk-main" id="wk-total">0h 0m <span>trabajadas</span></div>
+    <div class="wk-detail">Normales: <span id="wk-normal">0h</span> &nbsp;|&nbsp; Dobles: <b id="wk-doble">0h</b></div>
+    <div class="wk-pagable">💰 A pagar: <span id="wk-pagable">0h 0m</span></div>
+    <div class="wk-pagable" style="color:var(--yellow);margin-top:4px">🍱 Vitico almuerzo: <span id="wk-almuerzo">S/ 0</span></div>
+  </div>
+  <div style="background:var(--card2);border-radius:14px;padding:14px;margin-bottom:12px;border-left:3px solid var(--green)">
+    <div style="font-size:.85rem;font-weight:700;margin-bottom:10px">💵 Calcular sueldo de esta quincena</div>
+    <div style="display:flex;gap:10px;align-items:center;margin-bottom:10px">
+      <span style="font-size:.82rem;color:var(--muted);flex:1">Sueldo mensual S/</span>
+      <input type="number" id="wk-sueldo" placeholder="ej: 2800" min="0" style="width:110px;padding:10px;background:var(--bg);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:1rem" oninput="calcSueldoHist()">
+    </div>
+    <div id="wk-calc-detalle" style="display:none;font-size:.82rem">
+      <div style="background:var(--bg);border-radius:10px;padding:10px">
+        <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Precio por hora</span><span id="wk-ph" style="color:var(--accent);font-weight:700">S/ 0</span></div>
+        <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">Pago horas trabajadas</span><span id="wk-pago" style="font-weight:700">S/ 0</span></div>
+        <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">🍱 Vitico almuerzo</span><span id="wk-vit" style="color:var(--yellow);font-weight:700">S/ 0</span></div>
+        <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">📅 Dominical</span><span id="wk-dom" style="color:#a3e635;font-weight:700">S/ 0</span></div>
+        <div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid var(--border)"><span style="color:var(--muted)">AFP 13%</span><span id="wk-afp" style="color:var(--red);font-weight:700">-S/ 0</span></div>
+        <div style="display:flex;justify-content:space-between;padding:6px 0 2px">
+          <span style="font-weight:700">NETO a recibir</span>
+          <span id="wk-neto" style="font-size:1.1rem;font-weight:800;color:var(--green)">S/ 0</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <button onclick="descargarPDF()" style="width:100%;padding:12px;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;border:none;border-radius:12px;font-size:.9rem;font-weight:700;cursor:pointer;margin-bottom:12px">📄 Descargar PDF de esta quincena</button>
+  <div class="leyenda">
+    <div class="leyenda-item"><div class="dot-legend" style="background:rgba(249,115,22,.4)"></div>Dom/Feriado (×2)</div>
+    <div class="leyenda-item"><div class="dot-legend" style="background:var(--card)"></div>Día normal</div>
+  </div>
+  <div id="history-list"></div>
+</div>
+
+<!-- AJUSTES -->
+<div class="view" id="view-ajustes">
+  <div class="settings-section">
+    <h3>Recordatorios</h3>
+    <div class="setting-row">
+      <div class="setting-label">Alarma de entrada<small>Primera alarma del día</small></div>
+      <input type="time" class="time-input" id="set-entrada" value="09:00">
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">Almuerzo incluido<small>Horas extra antes de salida</small></div>
+      <input type="number" class="time-input" id="set-almuerzo" value="1" min="0" max="3" step="0.5" style="width:70px">
+    </div>
+    <div class="setting-row">
+      <div class="setting-label">Recordatorios activos<small>Notificaciones del celular</small></div>
+      <button class="toggle" id="toggle-notif" onclick="toggleNotif()"></button>
+    </div>
+    <button class="btn-sm" onclick="solicitarPermiso()">🔔 Activar notificaciones del navegador</button>
+    <div class="notif-status" id="notif-status"></div>
+  </div>
+  <div class="settings-section">
+    <h3>Jornada objetivo</h3>
+    <div class="setting-row">
+      <div class="setting-label">Horas de trabajo por día</div>
+      <input type="number" class="time-input" id="set-jornada" value="8" min="1" max="24" style="width:70px">
+    </div>
+  </div>
+  <div class="settings-section">
+    <h3>Datos</h3>
+    <button class="btn-sm danger" onclick="borrarHoy()">🗑 Borrar registro de hoy</button>
+  </div>
+</div>
+
+<script>
+const DIAS      = ['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const DIAS_FULL = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MESES     = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+const FERIADOS_PERU = new Set(['2026-01-01','2026-04-02','2026-04-03','2026-05-01','2026-06-07','2026-06-29','2026-07-28','2026-07-29','2026-08-30','2026-10-08','2026-11-01','2026-12-08','2026-12-25']);
+const FERIADOS_NOMBRES = {'2026-01-01':'Año Nuevo','2026-04-02':'Jueves Santo','2026-04-03':'Viernes Santo','2026-05-01':'Día del Trabajo','2026-06-07':'Batalla de Arica','2026-06-29':'San Pedro y San Pablo','2026-07-28':'Fiestas Patrias','2026-07-29':'Fiestas Patrias','2026-08-30':'Santa Rosa de Lima','2026-10-08':'Combate de Angamos','2026-11-01':'Todos los Santos','2026-12-08':'Inmaculada Concepción','2026-12-25':'Navidad'};
+
+function esFeriado(k){ return FERIADOS_PERU.has(k); }
+function esDomingo(k){ return new Date(k+'T12:00:00').getDay()===0; }
+function esDoble(k)  { return esDomingo(k)||esFeriado(k); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function redondear30(hhmm){
+  const [h,m]=hhmm.split(':').map(Number);
+  const r=Math.round((h*60+m)/30)*30;
+  return `${pad(Math.floor(r/60)%24)}:${pad(r%60)}`;
+}
+function todayKey(){
+  const d=new Date();
+  return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+}
+function loadData()  { try{return JSON.parse(localStorage.getItem('worklog')||'{}')}catch(e){return{}} }
+function saveData(d) { try{localStorage.setItem('worklog',JSON.stringify(d))}catch(e){} }
+function loadConfig(){ try{return JSON.parse(localStorage.getItem('workconfig')||'{}')}catch(e){return{}} }
+function saveConfig(c){try{localStorage.setItem('workconfig',JSON.stringify(c))}catch(e){} }
+function fmt(date){ return `${pad(date.getHours())}:${pad(date.getMinutes())}`; }
+function diffHm(ms){
+  const h=Math.floor(ms/3600000), m=Math.floor((ms%3600000)/60000);
+  return {h,m,str:`${h}h ${m}m`,short:h>0?`${h}h ${m}m`:`${m}m`};
+}
+function parseTime(hhmm){
+  const [h,m]=hhmm.split(':').map(Number);
+  const d=new Date(); d.setHours(h,m,0,0); return d;
+}
+function addMinutesToHHMM(hhmm, mins){
+  const [h,m]=hhmm.split(':').map(Number);
+  const total=(h*60+m+mins+1440)%1440;
+  return `${pad(Math.floor(total/60))}:${pad(total%60)}`;
+}
+
+// ── Reloj ──
+function tickClock(){
+  const now=new Date();
+  document.getElementById('live-clock').textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  document.getElementById('live-weekday').textContent=`${DIAS_FULL[now.getDay()]}, ${now.getDate()} de ${MESES[now.getMonth()]} ${now.getFullYear()}`;
+  document.getElementById('hdr-date').textContent=`${DIAS[now.getDay()]} ${now.getDate()}/${now.getMonth()+1}/${now.getFullYear()}`;
+  checkReminder(now);
+}
+setInterval(tickClock,1000); tickClock();
+
+// ── Quincena ──
+let qOffset=0;
+function getQuincena(){
+  const now=new Date();
+  let y=now.getFullYear(),m=now.getMonth();
+  const dm0=new Date(y,m+1,0).getDate(),c0=dm0===31?16:15;
+  let isFirst=now.getDate()<=c0;
+  for(let i=0;i<Math.abs(qOffset);i++){
+    if(qOffset<0){ if(isFirst){m--;if(m<0){m=11;y--;}isFirst=false;} else{isFirst=true;} }
+    else{ if(!isFirst){m++;if(m>11){m=0;y++;}isFirst=true;} else{isFirst=false;} }
+  }
+  const dm=new Date(y,m+1,0).getDate(),corte=dm===31?16:15;
+  if(isFirst) return{start:new Date(y,m,1),end:new Date(y,m,corte),label:`1 al ${corte} de ${MESES[m]} ${y}`};
+  return{start:new Date(y,m,corte+1),end:new Date(y,m,dm),label:`${corte+1} al ${dm} de ${MESES[m]} ${y}`};
+}
+function cambiarQ(dir){
+  qOffset+=dir;
+  if(qOffset>0) qOffset=0;
+  const lbl=qOffset===0?'Quincena actual':getQuincena().label;
+  ['wk-nav-label','gr-nav-label'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=lbl;});
+  const btnNext=document.getElementById('wk-btn-next');
+  if(btnNext) btnNext.style.opacity=qOffset===0?'0.3':'1';
+  renderHistorial(); renderGrafico();
+}
+
+function horasPagadas(rec, config){
+  if(!rec||!rec.entrada||!rec.salida) return 0;
+  const bruto=parseTime(rec.salida)-parseTime(rec.entrada);
+  const almuerzoMs=(parseFloat(config.almuerzo||1))*3600000;
+  return Math.max(0, bruto-almuerzoMs);
+}
+function calcQuincena(data){
+  const{start,end}=getQuincena(); const c=loadConfig(); let normal=0,doble=0,dias=0;
+  const semanas={};
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)){
+    const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const rec=data[k];
+    if(rec&&rec.entrada&&rec.salida){
+      const ms=horasPagadas(rec,c);
+      if(esDoble(k)) doble+=ms; else normal+=ms;
+      dias++;
+      const tmp=new Date(d); const dow=tmp.getDay()||7;
+      tmp.setDate(tmp.getDate()-(dow-1));
+      const domingo=new Date(tmp); domingo.setDate(tmp.getDate()+6);
+      if(domingo<=end){
+        const wk=`${tmp.getFullYear()}-${pad(tmp.getMonth()+1)}-${pad(tmp.getDate())}`;
+        semanas[wk]=(semanas[wk]||0)+1;
+      }
+    }
+  }
+  const semanasCount=Object.keys(semanas).length;
+  return{normal,doble,dias,semanas:semanasCount,total:normal+doble,pagable:normal+doble*2};
+}
+
+// ── HOY ──
+function renderHoy(){
+  const data=loadData(),key=todayKey(),rec=data[key]||{};
+  const c=loadConfig();
+  const btn=document.getElementById('btn-accion');
+  const dot=document.getElementById('status-dot');
+  const st=document.getElementById('status-title');
+  const ss=document.getElementById('status-sub');
+  const btnD=document.getElementById('btn-descanso');
+  const cardS=document.getElementById('salida-card');
+  const snoozeBox=document.getElementById('snooze-box');
+  document.getElementById('display-entrada').textContent=rec.entrada||'--:--';
+  document.getElementById('display-salida').textContent=rec.salida||'--:--';
+  if(rec.descanso){
+    dot.className='status-dot'; dot.style.background='var(--yellow)';
+    st.textContent='😴 Día de descanso'; ss.textContent='No se trabajó este día';
+    btn.textContent='🟢 Registrar Entrada'; btn.className='btn-main entrada';
+    btnD.textContent='✅ Descanso marcado — toca para quitar'; btnD.className='btn-descanso activo';
+    document.getElementById('display-horas').textContent='--';
+    document.getElementById('display-entrada').textContent='--:--';
+    document.getElementById('display-salida').textContent='--:--';
+    cardS.style.display='none';
+    document.getElementById('display-semana').textContent=diffHm(calcQuincena(data).total).short;
+    return;
+  }
+  dot.style.background='';
+  btnD.textContent='😴 Marcar como Descanso'; btnD.className='btn-descanso';
+  if(!rec.entrada){
+    dot.className='status-dot out'; st.textContent='Sin registros hoy';
+    ss.textContent='Pulsa el botón para marcar tu entrada';
+    btn.textContent='🟢 Registrar Entrada'; btn.className='btn-main entrada';
+    document.getElementById('display-horas').textContent='0h 0m';
+    cardS.style.display='none';
+  } else if(!rec.salida){
+    dot.className='status-dot in'; st.textContent='Jornada en curso';
+    ss.textContent=`Entrada: ${rec.entrada}`;
+    btn.textContent='🔴 Registrar Salida'; btn.className='btn-main salida';
+    const c2=loadConfig(), almMs=(parseFloat(c2.almuerzo||1))*3600000;
+    const ms=Math.max(0, new Date()-parseTime(rec.entrada)-almMs);
+    document.getElementById('display-horas').textContent=ms>0?diffHm(ms).str:'0h 0m';
+    const almuerzo=parseFloat(c.almuerzo||1);
+    const jornadaH=parseFloat(c.jornada||8);
+    const totalMins=Math.round((jornadaH+almuerzo)*60);
+    const estimada=addMinutesToHHMM(rec.entrada,totalMins);
+    const alarma=rec.proximaAlarmaS||estimada;
+    document.getElementById('sc-estimada').textContent=estimada;
+    document.getElementById('sc-alarma').textContent=alarma;
+    document.getElementById('snooze-time').value=addMinutesToHHMM(alarma,60);
+    snoozeBox.style.display=rec.mostrarSnooze?'block':'none';
+    cardS.style.display='block';
+  } else {
+    dot.className='status-dot out'; st.textContent='✅ Jornada completada';
+    ss.textContent=`${rec.entrada} → ${rec.salida}`;
+    btn.textContent='🔄 Corregir Entrada'; btn.className='btn-main entrada';
+    const msP=horasPagadas(rec,loadConfig());
+    document.getElementById('display-horas').textContent=msP>0?diffHm(msP).str:'0h 0m';
+    cardS.style.display='none';
+  }
+  document.getElementById('display-semana').textContent=diffHm(calcQuincena(data).total).short;
+}
+setInterval(renderHoy,20000);
+
+// ── Modal salida ──
+function abrirModalSalida(){
+  const ahora=fmt(new Date());
+  document.getElementById('modal-salida-ahora').textContent=redondear30(ahora);
+  document.getElementById('modal-hora-salida').value=redondear30(ahora);
+  document.getElementById('modal-salida').style.display='flex';
+}
+function cerrarModalSalida(){ document.getElementById('modal-salida').style.display='none'; }
+function confirmarSalida(modo){
+  cerrarModalSalida();
+  const raw=modo==='ahora'?fmt(new Date()):document.getElementById('modal-hora-salida').value;
+  if(!raw) return;
+  const horaSalida=redondear30(raw);
+  const data=loadData(),key=todayKey();
+  if(!data[key]) data[key]={};
+  data[key].salida=horaSalida;
+  data[key].mostrarSnooze=false;
+  saveData(data); renderHoy(); renderHistorial(); renderGrafico();
+}
+
+// ── Modal entrada ──
+function abrirModalEntrada(){
+  const data=loadData(),key=todayKey(),rec=data[key]||{};
+  if(rec.entrada&&!rec.salida){ abrirModalSalida(); return; }
+  if(rec.entrada&&rec.salida){ registrar(); return; }
+  const ahora=fmt(new Date());
+  document.getElementById('modal-hora-ahora').textContent=ahora;
+  document.getElementById('modal-hora-manual').value=ahora;
+  document.getElementById('modal-entrada').style.display='flex';
+}
+function cerrarModalEntrada(){ document.getElementById('modal-entrada').style.display='none'; }
+function confirmarEntrada(modo){
+  cerrarModalEntrada();
+  const raw=modo==='ahora'?fmt(new Date()):document.getElementById('modal-hora-manual').value;
+  if(!raw) return;
+  registrarConHora(redondear30(raw));
+}
+function registrarConHora(horaEntrada){
+  const data=loadData(),key=todayKey();
+  if(!data[key]) data[key]={};
+  const rec=data[key];
+  if(rec.descanso){ delete rec.descanso; }
+  rec.entrada=horaEntrada;
+  const c=loadConfig();
+  const totalMins=Math.round((parseFloat(c.jornada||8)+parseFloat(c.almuerzo||1))*60);
+  rec.salidaEstimada=addMinutesToHHMM(horaEntrada,totalMins);
+  rec.proximaAlarmaS=rec.salidaEstimada;
+  rec.mostrarSnooze=false;
+  saveData(data); renderHoy();
+}
+
+// ── Registrar ──
+function registrar(){
+  const data=loadData(),key=todayKey();
+  if(!data[key]) data[key]={};
+  const rec=data[key],now=redondear30(fmt(new Date()));
+  if(rec.descanso){if(!confirm('Este día está marcado como descanso. ¿Registrar entrada igual?'))return; delete rec.descanso;}
+  if(!rec.entrada){
+    rec.entrada=now;
+    const c=loadConfig();
+    const totalMins=Math.round((parseFloat(c.jornada||8)+parseFloat(c.almuerzo||1))*60);
+    rec.salidaEstimada=addMinutesToHHMM(now,totalMins);
+    rec.proximaAlarmaS=rec.salidaEstimada;
+    rec.mostrarSnooze=false;
+  } else if(!rec.salida){
+    abrirModalSalida(); return;
+  } else {
+    if(!confirm('¿Reiniciar registro de hoy?'))return;
+    data[key]={entrada:now};
+    const c=loadConfig();
+    const totalMins=Math.round((parseFloat(c.jornada||8)+parseFloat(c.almuerzo||1))*60);
+    data[key].salidaEstimada=addMinutesToHHMM(now,totalMins);
+    data[key].proximaAlarmaS=data[key].salidaEstimada;
+    data[key].mostrarSnooze=false;
+  }
+  saveData(data); renderHoy();
+}
+
+function marcarDescanso(){
+  const data=loadData(),key=todayKey();
+  if(!data[key]) data[key]={};
+  const rec=data[key];
+  if(rec.descanso){delete rec.descanso;saveData(data);renderHoy();return;}
+  if(rec.entrada&&!confirm('Ya tienes entrada registrada. ¿Marcar como descanso de todas formas?'))return;
+  data[key]={descanso:true};
+  saveData(data); renderHoy();
+}
+
+function posponerAlarma(){
+  const val=document.getElementById('snooze-time').value;
+  if(!val){alert('Pon la hora para el próximo recordatorio');return;}
+  const data=loadData(),key=todayKey();
+  if(!data[key]) data[key]={};
+  data[key].proximaAlarmaS=val;
+  data[key].mostrarSnooze=false;
+  saveData(data);
+  document.getElementById('snooze-box').style.display='none';
+  document.getElementById('sc-alarma').textContent=val;
+  document.getElementById('snooze-time').value=addMinutesToHHMM(val,60);
+}
+
+// ── Recordatorios ──
+let lastReminderKey='';
+function alarmaEnviadaHoy(tipo){ return localStorage.getItem(`alarma-${tipo}-${todayKey()}`)==='✓'; }
+function marcarAlarmaHoy(tipo){ localStorage.setItem(`alarma-${tipo}-${todayKey()}`,'✓'); }
+function checkReminder(now){
+  const c=loadConfig();
+  if(!c.notifOn||Notification.permission!=='granted') return;
+  const hhmm=`${pad(now.getHours())}:${pad(now.getMinutes())}`;
+  const data=loadData(),key=todayKey(),rec=data[key]||{};
+  const rKey=`${key}-${hhmm}`;
+  if(rKey===lastReminderKey) return;
+  const horaEntrada=c.reminderEntrada||'09:00';
+  const [hE,mE]=horaEntrada.split(':').map(Number);
+  const inicioMs=hE*60+mE, ahoraMs=now.getHours()*60+now.getMinutes();
+  if(!rec.entrada&&!rec.descanso){
+    if(ahoraMs>=inicioMs&&!alarmaEnviadaHoy('entrada-inicial')){
+      lastReminderKey=rKey; marcarAlarmaHoy('entrada-inicial');
+      const diff=ahoraMs-inicioMs;
+      new Notification('⏰ ¡Registra tu entrada!',{body:diff===0?'Son las '+hhmm+'. Abre la app y marca tu ingreso.':'Son las '+hhmm+'. Lleva '+diff+' min sin registrar ingreso.'});
+      return;
+    }
+    if(ahoraMs>inicioMs&&(ahoraMs-inicioMs)%10===0){
+      lastReminderKey=rKey;
+      new Notification('⏰ Aún no registraste entrada',{body:`Pasaron ${ahoraMs-inicioMs} min. Registra tu ingreso o marca Descanso.`});
+      return;
+    }
+  }
+  if(rec.entrada&&!rec.salida){
+    const alarmaS=rec.proximaAlarmaS||rec.salidaEstimada;
+    if(alarmaS&&hhmm===alarmaS){
+      lastReminderKey=rKey;
+      new Notification('⏰ ¿Ya terminaste tu jornada?',{body:`Son las ${hhmm}. Registra tu salida o pospone el recordatorio desde la app.`});
+      const d2=loadData(); if(!d2[key]) d2[key]={}; d2[key].mostrarSnooze=true; saveData(d2);
+    }
+  }
+}
+
+// ── Historial ──
+function renderHistorial(){
+  const data=loadData(),config=loadConfig();
+  const jornada=(config.jornada||8)*3600000;
+  const{start,end,label}=getQuincena();
+  const q=calcQuincena(data);
+  document.getElementById('wk-label').textContent=label;
+  document.getElementById('wk-total').innerHTML=`${diffHm(q.total).str} <span>trabajadas</span>`;
+  document.getElementById('wk-normal').textContent=diffHm(q.normal).short;
+  document.getElementById('wk-doble').textContent=diffHm(q.doble).short;
+  document.getElementById('wk-pagable').textContent=diffHm(q.pagable).str;
+  document.getElementById('wk-almuerzo').textContent=`S/ ${q.dias*10} (${q.dias} dia${q.dias!==1?'s':''} x S/10)`;
+  if(config.sueldo){const el=document.getElementById('wk-sueldo');if(el){el.value=config.sueldo;calcSueldoHist();}}
+  const navLbl=document.getElementById('wk-nav-label');
+  if(navLbl) navLbl.textContent=qOffset===0?'Quincena actual':label;
+  const allDays=[];
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)) allDays.push(new Date(d));
+  let html='';
+  for(let i=allDays.length-1;i>=0;i--){
+    const d=allDays[i];
+    const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const rec=data[k]||{};
+    const isToday=k===todayKey(),doble=esDoble(k),feriado=esFeriado(k),domingo=esDomingo(k);
+    let hrsStr='',timesStr='',barW=0,barOver=false,hrsDobleStr='';
+    if(rec.descanso){ timesStr=''; hrsStr=''; }
+    else if(rec.entrada&&rec.salida){
+      const ms=horasPagadas(rec,config);
+      hrsStr=diffHm(ms).str; timesStr=`${rec.entrada} → ${rec.salida}`;
+      barW=Math.min(100,Math.round(ms/jornada*100)); barOver=ms>jornada;
+      if(doble) hrsDobleStr=`= ${diffHm(ms*2).str} pagables`;
+    } else if(rec.entrada){ hrsStr='En curso'; timesStr=`Entrada: ${rec.entrada}`; barW=20; }
+    const badges=[];
+    if(isToday) badges.push('<span class="badge hoy">Hoy</span>');
+    if(rec.descanso) badges.push('<span class="badge desc">Descanso</span>');
+    if(feriado) badges.push(`<span class="badge feriado">Feriado${FERIADOS_NOMBRES[k]?' · '+FERIADOS_NOMBRES[k]:''}</span>`);
+    else if(domingo) badges.push('<span class="badge doble">Domingo</span>');
+    const rowClass=['day-row',doble&&!rec.descanso?'doble':'',isToday?'today':''].filter(Boolean).join(' ');
+    html+=`<div class="${rowClass}">
+      <div class="day-name">${DIAS[d.getDay()]}</div>
+      <div class="day-info">
+        <div class="day-date">${d.getDate()} ${MESES[d.getMonth()]} ${badges.join('')}</div>
+        ${timesStr?`<div class="day-times">${timesStr}</div>`:'<div class="day-times no-record">Sin registro</div>'}
+        <div class="bar-wrap"><div class="bar-fill${barOver?' over':''}" style="width:${barW}%"></div></div>
+      </div>
+      ${hrsStr?`<div class="day-hrs"><div class="hrs-val">${hrsStr}</div>${hrsDobleStr?`<div class="hrs-doble">${hrsDobleStr}</div>`:''}</div>`:''}
+    </div>`;
+  }
+  document.getElementById('history-list').innerHTML=html;
+}
+
+// ── Ajustes ──
+function renderAjustes(){
+  const c=loadConfig();
+  document.getElementById('set-entrada').value=c.reminderEntrada||'09:00';
+  document.getElementById('set-almuerzo').value=c.almuerzo||1;
+  document.getElementById('set-jornada').value=c.jornada||8;
+  document.getElementById('toggle-notif').className='toggle'+(c.notifOn?' on':'');
+  updateNotifStatus();
+}
+function saveAjustes(){
+  const c=loadConfig();
+  c.reminderEntrada=document.getElementById('set-entrada').value;
+  c.almuerzo=parseFloat(document.getElementById('set-almuerzo').value)||1;
+  c.jornada=parseInt(document.getElementById('set-jornada').value)||8;
+  saveConfig(c);
+}
+['set-entrada','set-almuerzo','set-jornada'].forEach(id=>document.getElementById(id).addEventListener('change',saveAjustes));
+
+function toggleNotif(){
+  const c=loadConfig(); c.notifOn=!c.notifOn; saveConfig(c);
+  document.getElementById('toggle-notif').className='toggle'+(c.notifOn?' on':'');
+  updateNotifStatus();
+}
+async function solicitarPermiso(){
+  if(!('Notification' in window)){updateNotifStatus('no-api');return;}
+  const p=await Notification.requestPermission(); updateNotifStatus();
+  if(p==='granted') new Notification('✅ Recordatorios activados',{body:'Recibirás avisos para entrada y salida.'});
+}
+function updateNotifStatus(ov){
+  const el=document.getElementById('notif-status');
+  if(!('Notification' in window)||ov==='no-api'){el.className='notif-status no';el.textContent='⚠ Tu navegador no soporta notificaciones';return;}
+  const p=Notification.permission;
+  if(p==='granted'){el.className='notif-status ok';el.textContent='✅ Notificaciones permitidas';}
+  else if(p==='denied'){el.className='notif-status no';el.textContent='❌ Bloqueadas — actívalas en ajustes del navegador';}
+  else{el.className='notif-status pending';el.textContent='⏳ Pulsa el botón para permitir notificaciones';}
+}
+
+// ── Editar registro ──
+let _editKey='';
+function abrirModalEditar(key){
+  _editKey=key;
+  const data=loadData(), rec=data[key]||{};
+  const d=new Date(key+'T12:00:00');
+  document.getElementById('modal-editar-fecha').textContent=DIAS_FULL[d.getDay()]+' '+d.getDate()+' de '+MESES[d.getMonth()];
+  document.getElementById('edit-entrada').value=rec.entrada||'';
+  document.getElementById('edit-salida').value=rec.salida||'';
+  document.getElementById('modal-editar').style.display='flex';
+}
+function guardarEdicion(){
+  const entrada=document.getElementById('edit-entrada').value;
+  const salida=document.getElementById('edit-salida').value;
+  if(!entrada){alert('Pon la hora de entrada');return;}
+  const data=loadData();
+  if(!data[_editKey]) data[_editKey]={};
+  const rec=data[_editKey];
+  delete rec.descanso;
+  rec.entrada=redondear30(entrada);
+  if(salida){ rec.salida=redondear30(salida); } else delete rec.salida;
+  const c=loadConfig();
+  const totalMins=Math.round((parseFloat(c.jornada||8)+parseFloat(c.almuerzo||1))*60);
+  rec.salidaEstimada=addMinutesToHHMM(entrada,totalMins);
+  if(!salida) rec.proximaAlarmaS=rec.salidaEstimada;
+  saveData(data);
+  document.getElementById('modal-editar').style.display='none';
+  renderHoy(); renderHistorial(); renderGrafico();
+}
+function borrarHoy(){
+  if(!confirm('¿Borrar el registro de hoy?'))return;
+  const d=loadData(); delete d[todayKey()]; saveData(d); renderHoy();
+}
+
+// ── PDF ──
+function pad2(n){return String(n).padStart(2,'0');}
+async function descargarPDF(){
+  const btn=event&&event.target;
+  if(btn){btn.textContent='⏳ Generando...';btn.disabled=true;}
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const data=loadData(), config=loadConfig();
+    const q=calcQuincena(data);
+    const {start,end,label}=getQuincena();
+    const sueldo=parseFloat(config.sueldo)||0;
+    const pxHora=sueldo?sueldo/30/8:0;
+    const pxDiaPDF=sueldo?sueldo/30:0;
+    const hsPagables=q.pagable/3600000;
+    const pagHoras=hsPagables*pxHora;
+    const vitico=q.dias*10;
+    const dominical=q.semanas*pxDiaPDF;
+    const afp=sueldo?sueldo*0.13/2:0;
+    const neto=pagHoras+vitico+dominical-afp;
+    const W=210, PL=14, IW=W-PL*2;
+    doc.setFillColor(15,23,42); doc.rect(0,0,W,38,'F');
+    doc.setFillColor(30,41,59); doc.rect(0,28,W,10,'F');
+    doc.setFillColor(56,189,248); doc.rect(0,0,4,38,'F');
+    doc.setTextColor(248,250,252); doc.setFontSize(18); doc.setFont(undefined,'bold');
+    doc.text('Control de Horas',PL+6,15);
+    doc.setFontSize(10); doc.setFont(undefined,'normal'); doc.setTextColor(148,163,184);
+    doc.text('Reporte de quincena',PL+6,23);
+    doc.setFontSize(13); doc.setFont(undefined,'bold'); doc.setTextColor(56,189,248);
+    doc.text(label,PL+6,33);
+    doc.setFontSize(8); doc.setFont(undefined,'normal'); doc.setTextColor(100,116,139);
+    doc.text('Generado: '+new Date().toLocaleDateString('es-PE',{day:'2-digit',month:'short',year:'numeric'}),W-PL,33,{align:'right'});
+    let y=48;
+    function metricCard(x,yy,w,h,lbl,val,r,g,b){
+      doc.setFillColor(248,250,252); doc.roundedRect(x,yy,w,h,2,2,'F');
+      doc.setDrawColor(r,g,b); doc.setLineWidth(0.8); doc.line(x,yy,x,yy+h);
+      doc.setFontSize(7.5); doc.setFont(undefined,'normal'); doc.setTextColor(100,116,139);
+      doc.text(lbl,x+4,yy+7);
+      doc.setFontSize(13); doc.setFont(undefined,'bold'); doc.setTextColor(r,g,b);
+      doc.text(val,x+4,yy+16);
+    }
+    const cw=(IW-4)/2;
+    metricCard(PL,y,cw,22,'HORAS PAGABLES',diffHm(q.pagable).str,56,189,248);
+    metricCard(PL+cw+4,y,cw,22,'DÍAS TRABAJADOS',q.dias+' días',99,102,241);
+    y+=26;
+    metricCard(PL,y,cw,22,'HORAS DOBLES',diffHm(q.doble).str||'0h',249,115,22);
+    metricCard(PL+cw+4,y,cw,22,'VITICO ALMUERZO','S/ '+(q.dias*10).toFixed(0),234,179,8);
+    y+=30;
+    const canvas=document.getElementById('chart-canvas');
+    if(canvas&&canvas.width>0){
+      const imgData=canvas.toDataURL('image/png');
+      const ratio=canvas.height/canvas.width;
+      const imgW=IW; const imgH=Math.min(imgW*ratio,55);
+      doc.setFillColor(15,23,42); doc.roundedRect(PL,y,IW,imgH+4,3,3,'F');
+      doc.addImage(imgData,'PNG',PL+1,y+2,IW-2,imgH);
+      y+=imgH+10;
+    }
+    if(y>220){doc.addPage();y=20;}
+    doc.setFillColor(30,41,59); doc.rect(PL,y-1,IW,8,'F');
+    doc.setDrawColor(56,189,248); doc.setLineWidth(0.5); doc.line(PL,y-1,PL,y+7);
+    doc.setFontSize(10); doc.setFont(undefined,'bold'); doc.setTextColor(248,250,252);
+    doc.text('  Detalle de días',PL,y+5); y+=13;
+    const allDays=[];
+    for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)) allDays.push(new Date(d));
+    const DIAS_S=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+    const ROW=8;
+    allDays.forEach((d,i)=>{
+      if(y>272){doc.addPage();y=20;}
+      const k=`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+      const rec=data[k]||{}; const doble=esDoble(k); const feriado=esFeriado(k);
+      let entrada='',salida='',hrs='',badge='';
+      if(rec.descanso){badge='DESCANSO';}
+      else if(rec.entrada&&rec.salida){
+        const ms=horasPagadas(rec,config);
+        entrada=rec.entrada; salida=rec.salida; hrs=diffHm(ms).str;
+        if(doble) badge=feriado?'FERIADO':'DOMINGO';
+      } else if(rec.entrada){ entrada=rec.entrada; badge='EN CURSO'; }
+      if(i%2===0){doc.setFillColor(248,250,252);doc.rect(PL,y-4,IW,ROW,'F');}
+      if(doble&&!rec.descanso){doc.setFillColor(249,115,22);doc.rect(PL,y-4,2,ROW,'F');}
+      else if(rec.descanso){doc.setFillColor(148,163,184);doc.rect(PL,y-4,2,ROW,'F');}
+      doc.setFontSize(8.5); doc.setFont(undefined,'bold');
+      doc.setTextColor(doble&&!rec.descanso?234:15,doble&&!rec.descanso?88:23,doble&&!rec.descanso?12:42);
+      doc.text(`${DIAS_S[d.getDay()]} ${d.getDate()}`,PL+4,y+1);
+      doc.setFont(undefined,'normal'); doc.setTextColor(71,85,105);
+      if(entrada) doc.text(`${entrada} → ${salida}`,PL+28,y+1);
+      else if(badge==='DESCANSO') doc.text('—',PL+28,y+1);
+      if(hrs){doc.setFont(undefined,'bold');doc.setTextColor(56,189,248);doc.text(hrs,PL+80,y+1);}
+      if(badge){
+        const bc=badge==='DESCANSO'?[148,163,184]:badge==='EN CURSO'?[99,102,241]:[249,115,22];
+        doc.setFillColor(...bc); doc.roundedRect(W-PL-22,y-3,22,6,1,1,'F');
+        doc.setTextColor(255,255,255); doc.setFontSize(6.5); doc.setFont(undefined,'bold');
+        doc.text(badge,W-PL-11,y+1,{align:'center'});
+      }
+      y+=ROW;
+    });
+    if(sueldo>0){
+      y+=6; if(y>220){doc.addPage();y=20;}
+      doc.setFillColor(30,41,59); doc.rect(PL,y-1,IW,8,'F');
+      doc.setDrawColor(99,102,241); doc.setLineWidth(0.5); doc.line(PL,y-1,PL,y+7);
+      doc.setFontSize(10); doc.setFont(undefined,'bold'); doc.setTextColor(248,250,252);
+      doc.text('  Cálculo de sueldo',PL,y+5); y+=13;
+      const rows=[
+        ['Sueldo mensual bruto','S/ '+sueldo.toFixed(2),255,255,255],
+        ['Precio por hora','S/ '+pxHora.toFixed(2)+' (÷30÷8)',148,163,184],
+        ['Pago por horas ('+hsPagables.toFixed(1)+'h)','S/ '+pagHoras.toFixed(2),56,189,248],
+        ['Vitico almuerzo ('+q.dias+' días)','+ S/ '+vitico.toFixed(2),234,179,8],
+        ['Dominical ('+q.semanas+' sem x S/'+pxDiaPDF.toFixed(0)+')','+ S/ '+dominical.toFixed(2),163,230,53],
+        ['AFP 13% quincena','- S/ '+afp.toFixed(2),239,68,68],
+      ];
+      rows.forEach(([k,v,r,g,b],i)=>{
+        if(y>272){doc.addPage();y=20;}
+        if(i%2===0){doc.setFillColor(248,250,252);doc.rect(PL,y-4,IW,8,'F');}
+        doc.setFontSize(9); doc.setFont(undefined,'normal'); doc.setTextColor(71,85,105);
+        doc.text(k,PL+4,y);
+        doc.setFont(undefined,'bold'); doc.setTextColor(r,g,b);
+        doc.text(v,W-PL-2,y,{align:'right'}); y+=9;
+      });
+      y+=4; if(y>265){doc.addPage();y=20;}
+      doc.setFillColor(21,128,61); doc.roundedRect(PL,y,IW,16,2,2,'F');
+      doc.setFillColor(34,197,94); doc.roundedRect(PL,y,IW/2,16,2,2,'F');
+      doc.setFontSize(9); doc.setFont(undefined,'normal'); doc.setTextColor(187,247,208);
+      doc.text('NETO A RECIBIR ESTA QUINCENA',PL+6,y+7);
+      doc.setFontSize(14); doc.setFont(undefined,'bold'); doc.setTextColor(255,255,255);
+      doc.text('S/ '+neto.toFixed(2),W-PL-4,y+10,{align:'right'});
+    }
+    const totalPg=doc.getNumberOfPages();
+    for(let p=1;p<=totalPg;p++){
+      doc.setPage(p);
+      const pH=doc.internal.pageSize.height;
+      doc.setFillColor(15,23,42); doc.rect(0,pH-10,W,10,'F');
+      doc.setFillColor(56,189,248); doc.rect(0,pH-10,4,10,'F');
+      doc.setFontSize(7.5); doc.setFont(undefined,'normal'); doc.setTextColor(100,116,139);
+      doc.text('Control de Horas de Trabajo  •  '+label,PL+2,pH-4);
+      doc.text('Pág. '+p+' / '+totalPg,W-PL,pH-4,{align:'right'});
+    }
+    doc.save(`reporte-${label.replace(/\s+/g,'-').toLowerCase()}.pdf`);
+  } finally {
+    if(btn){btn.textContent='📄 Descargar PDF de esta quincena';btn.disabled=false;}
+  }
+}
+
+// ── Calculadora historial ──
+function calcSueldoHist(){
+  const data=loadData(), config=loadConfig();
+  const q=calcQuincena(data);
+  const sueldo=parseFloat(document.getElementById('wk-sueldo').value)||0;
+  const det=document.getElementById('wk-calc-detalle');
+  if(!sueldo){det.style.display='none';return;}
+  det.style.display='block';
+  const pxH=sueldo/30/8, pxD=sueldo/30;
+  const hs=q.pagable/3600000;
+  const pago=hs*pxH, vit=q.dias*10, dom=q.semanas*pxD, afp=sueldo*0.13/2;
+  const neto=pago+vit+dom-afp;
+  document.getElementById('wk-ph').textContent=`S/ ${pxH.toFixed(2)}`;
+  document.getElementById('wk-pago').textContent=`S/ ${pago.toFixed(2)} (${hs.toFixed(1)}h)`;
+  document.getElementById('wk-vit').textContent=`S/ ${vit.toFixed(2)} (${q.dias} días)`;
+  document.getElementById('wk-dom').textContent=`S/ ${dom.toFixed(2)} (${q.semanas} sem)`;
+  document.getElementById('wk-afp').textContent=`-S/ ${afp.toFixed(2)}`;
+  document.getElementById('wk-neto').textContent=`S/ ${neto.toFixed(2)}`;
+  const c=loadConfig(); c.sueldo=sueldo; saveConfig(c);
+}
+
+// ── Calculadora gráfico ──
+function calcSueldo(){
+  const data=loadData(), config=loadConfig();
+  const q=calcQuincena(data);
+  const sueldo=parseFloat(document.getElementById('gr-sueldo').value)||0;
+  const detalle=document.getElementById('gr-calc-detalle');
+  if(!sueldo){detalle.style.display='none';return;}
+  detalle.style.display='block';
+  const pxHora=sueldo/30/8, pxDia=sueldo/30;
+  const hsPagables=q.pagable/3600000;
+  const pagHoras=hsPagables*pxHora;
+  const vitico=q.dias*10, dominical=q.semanas*pxDia, afp=sueldo*0.13/2;
+  const neto=pagHoras+vitico+dominical-afp;
+  document.getElementById('gr-precio-hora').textContent=`S/ ${pxHora.toFixed(2)}`;
+  document.getElementById('gr-pago-horas').textContent=`S/ ${pagHoras.toFixed(2)} (${hsPagables.toFixed(1)}h x S/${pxHora.toFixed(2)})`;
+  document.getElementById('gr-pago-vitico').textContent=`S/ ${vitico.toFixed(2)}`;
+  document.getElementById('gr-afp').textContent=`-S/ ${afp.toFixed(2)} (${sueldo} x 13% / 2)`;
+  document.getElementById('gr-neto').textContent=`S/ ${neto.toFixed(2)}`;
+  let elD=document.getElementById('gr-dominical-row');
+  if(!elD){
+    const afpRow=document.getElementById('gr-afp').closest('div');
+    const row=document.createElement('div'); row.id='gr-dominical-row';
+    row.style.cssText='margin-top:4px;color:#a3e635;font-size:.82rem;display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML='<span style="color:var(--muted)">📅 Dominical</span><span id="gr-dominical" style="font-weight:700;color:#a3e635"></span>';
+    afpRow.parentNode.insertBefore(row,afpRow);
+  }
+  document.getElementById('gr-dominical').textContent=`S/ ${dominical.toFixed(2)} (${q.semanas} sem x S/${pxDia.toFixed(2)})`;
+  const c=loadConfig(); c.sueldo=sueldo; saveConfig(c);
+}
+
+// ── Gráfico ──
+function renderGrafico(){
+  const data=loadData(), config=loadConfig();
+  if(config.sueldo){ document.getElementById('gr-sueldo').value=config.sueldo; calcSueldo(); }
+  const jornada=parseFloat(config.jornada||8);
+  const{start,end,label}=getQuincena();
+  const q=calcQuincena(data);
+  document.getElementById('gr-label').textContent=label;
+  document.getElementById('gr-total').innerHTML=`${diffHm(q.total).str} <span>trabajadas</span>`;
+  document.getElementById('gr-normal').textContent=diffHm(q.normal).short;
+  document.getElementById('gr-doble').textContent=diffHm(q.doble).short;
+  document.getElementById('gr-pagable').textContent=diffHm(q.pagable).str;
+  document.getElementById('gr-almuerzo').textContent=`S/ ${q.dias*10} (${q.dias} dia${q.dias!==1?'s':''} x S/10)`;
+  const days=[];
+  for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1)) days.push(new Date(d));
+  const labels=[], horas=[], colores=[], dobles=[];
+  days.forEach(d=>{
+    const k=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+    const rec=data[k]||{}; const isD=esDoble(k);
+    labels.push(`${DIAS[d.getDay()]}\n${d.getDate()}`);
+    if(rec.descanso){ horas.push(0); colores.push('rgba(148,163,184,0.25)'); dobles.push(false); }
+    else if(rec.entrada&&rec.salida){
+      const ms=horasPagadas(rec,config);
+      horas.push(parseFloat((ms/3600000).toFixed(2)));
+      colores.push(isD?'rgba(249,115,22,0.85)':'rgba(56,189,248,0.85)');
+      dobles.push(isD);
+    } else { horas.push(0); colores.push('rgba(148,163,184,0.15)'); dobles.push(false); }
+  });
+  const canvas=document.getElementById('chart-canvas');
+  const n=labels.length, barW=38, gap=10, padL=36, padR=10, padT=40, padB=56, chartH=220;
+  const maxH=Math.max(...horas,jornada+2,10);
+  canvas.width=padL+n*(barW+gap)-gap+padR;
+  canvas.height=chartH+padT+padB;
+  canvas.style.minWidth=canvas.width+'px';
+  const ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle='#1e293b'; ctx.beginPath();
+  ctx.roundRect(0,0,canvas.width,canvas.height,12); ctx.fill();
+  [0,2,4,6,8,10,12].filter(v=>v<=maxH+1).forEach(g=>{
+    const y=padT+chartH-(g/maxH)*chartH;
+    ctx.strokeStyle='rgba(51,65,85,0.8)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(canvas.width-padR,y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#64748b'; ctx.font='10px system-ui'; ctx.textAlign='right';
+    ctx.fillText(g+'h',padL-4,y+4);
+  });
+  const yObj=padT+chartH-(jornada/maxH)*chartH;
+  ctx.strokeStyle='rgba(34,197,94,0.5)'; ctx.lineWidth=1.5; ctx.setLineDash([6,3]);
+  ctx.beginPath(); ctx.moveTo(padL,yObj); ctx.lineTo(canvas.width-padR,yObj); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='rgba(34,197,94,0.8)'; ctx.font='bold 9px system-ui'; ctx.textAlign='left';
+  ctx.fillText('obj '+jornada+'h',padL+2,yObj-4);
+  labels.forEach((lbl,i)=>{
+    const x=padL+i*(barW+gap), h=horas[i];
+    const isHoy=(days[i].toDateString()===new Date().toDateString());
+    const barH=h>0?Math.max(4,Math.round((h/maxH)*chartH)):0;
+    const y=padT+chartH-barH;
+    ctx.fillStyle=colores[i]; ctx.beginPath();
+    ctx.roundRect(x,y,barW,barH,barH>6?[6,6,0,0]:[0,0,0,0]); ctx.fill();
+    if(isHoy){ ctx.strokeStyle='#38bdf8'; ctx.lineWidth=2; ctx.beginPath(); ctx.roundRect(x-1,y-1,barW+2,barH+1,barH>6?[6,6,0,0]:[0,0,0,0]); ctx.stroke(); }
+    if(h>0){ ctx.fillStyle=dobles[i]?'#fb923c':'#e2e8f0'; ctx.font=`bold ${h>=10?10:11}px system-ui`; ctx.textAlign='center'; ctx.fillText(h%1===0?h+'h':h.toFixed(1)+'h',x+barW/2,y-5); }
+    const parts=lbl.split('\n');
+    ctx.fillStyle=isHoy?'#38bdf8':'#94a3b8'; ctx.font=(isHoy?'bold ':'')+' 10px system-ui'; ctx.textAlign='center';
+    ctx.fillText(parts[0],x+barW/2,padT+chartH+16);
+    ctx.fillStyle=isHoy?'#38bdf8':'#64748b'; ctx.font='9px system-ui';
+    ctx.fillText(parts[1],x+barW/2,padT+chartH+28);
+    if(dobles[i]&&h>0){ ctx.fillStyle='#f97316'; ctx.beginPath(); ctx.arc(x+barW-5,y-14,4,0,Math.PI*2); ctx.fill(); ctx.fillStyle='#fff'; ctx.font='bold 7px system-ui'; ctx.textAlign='center'; ctx.fillText('×2',x+barW-5,y-11); }
+  });
+  const ly=canvas.height-18;
+  [['rgba(56,189,248,0.85)','Día normal'],['rgba(249,115,22,0.85)','Dom/Feriado ×2'],['rgba(148,163,184,0.25)','Descanso']].forEach(([col,txt],i)=>{
+    const lx=padL+i*120;
+    ctx.fillStyle=col; ctx.beginPath(); ctx.roundRect(lx,ly-7,10,10,3); ctx.fill();
+    ctx.fillStyle='#64748b'; ctx.font='9px system-ui'; ctx.textAlign='left'; ctx.fillText(txt,lx+14,ly+1);
+  });
+}
+
+function showTab(tab,el){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+tab).classList.add('active'); el.classList.add('active');
+  if(tab==='historial') renderHistorial();
+  if(tab==='grafico')   renderGrafico();
+  if(tab==='ajustes')   renderAjustes();
+  if(tab==='hoy')       renderHoy();
+}
+
+(function seedData(){
+  try{
+    const ex=JSON.parse(localStorage.getItem('worklog')||'{}');
+    const seed={
+      '2026-12-01':{},'2026-12-02':{},
+      '2026-12-03':{entrada:'08:00',salida:'17:00'},
+      '2026-12-04':{entrada:'09:00',salida:'19:30'},
+      '2026-12-05':{entrada:'08:00',salida:'17:00'},
+      '2026-12-06':{entrada:'08:00',salida:'17:30'},
+      '2026-12-07':{entrada:'08:30',salida:'19:30'},
+      '2026-11-01':{descanso:true},'2026-11-02':{entrada:'07:00',salida:'17:30'},
+      '2026-11-03':{entrada:'07:00',salida:'16:30'},'2026-11-04':{entrada:'07:00',salida:'17:00'},
+      '2026-11-05':{entrada:'07:00',salida:'17:30'},'2026-11-06':{entrada:'07:00',salida:'17:00'},
+      '2026-11-07':{entrada:'07:00',salida:'17:00'},'2026-11-08':{descanso:true},
+      '2026-11-09':{entrada:'07:00',salida:'16:00'},'2026-11-10':{entrada:'07:00',salida:'18:30'},
+      '2026-11-11':{entrada:'07:00',salida:'18:30'},'2026-11-12':{entrada:'07:00',salida:'18:30'},
+      '2026-11-13':{entrada:'09:00',salida:'18:00'},'2026-11-14':{entrada:'07:00',salida:'16:30'},
+      '2026-11-15':{descanso:true},'2026-11-16':{entrada:'07:00',salida:'18:00'},
+      '2026-11-17':{entrada:'07:00',salida:'18:30'},'2026-11-18':{entrada:'07:00',salida:'18:00'},
+      '2026-11-19':{entrada:'07:00',salida:'17:00'},'2026-11-20':{entrada:'07:00',salida:'17:30'},
+      '2026-11-21':{entrada:'07:00',salida:'17:00'},'2026-11-22':{descanso:true},
+      '2026-11-23':{entrada:'07:00',salida:'17:30'},'2026-11-24':{entrada:'07:00',salida:'16:00'},
+      '2026-11-25':{entrada:'07:00',salida:'17:00'},'2026-11-26':{entrada:'07:00',salida:'16:00'},
+      '2026-11-27':{entrada:'07:00',salida:'16:00'},'2026-11-28':{entrada:'07:00',salida:'16:00'},
+      '2026-11-29':{descanso:true},'2026-11-30':{entrada:'07:00',salida:'16:00'}
+    };
+    let changed=false;
+    for(const[k,v] of Object.entries(seed)){if(!ex[k]){ex[k]=v;changed=true;}}
+    if(changed) localStorage.setItem('worklog',JSON.stringify(ex));
+  }catch(e){}
+  try{
+    const d=JSON.parse(localStorage.getItem('worklog')||'{}');
+    let p=false;
+    if(!d['2026-11-27']||d['2026-11-27'].descanso){d['2026-11-27']={entrada:'07:00',salida:'16:00'};p=true;}
+    if(p) localStorage.setItem('worklog',JSON.stringify(d));
+  }catch(e){}
+})();
+
+renderHoy(); renderAjustes();
+</script>
+</body>
+</html>
