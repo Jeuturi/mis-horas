@@ -1,0 +1,17 @@
+{
+  "name": "Control de Horas",
+  "short_name": "Mis Horas",
+  "description": "Control de horas de trabajo y quincena",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%230f172a'/%3E%3Ccircle cx='50' cy='50' r='32' stroke='%2338bdf8' stroke-width='6' fill='none'/%3E%3Cline x1='50' y1='22' x2='50' y2='50' stroke='%2338bdf8' stroke-width='5' stroke-linecap='round'/%3E%3Cline x1='50' y1='50' x2='66' y2='62' stroke='%23f9a8d4' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}
