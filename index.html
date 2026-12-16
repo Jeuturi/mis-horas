@@ -422,7 +422,10 @@ function cambiarQ(dir){
 function horasPagadas(rec, config){
   if(!rec||!rec.entrada||!rec.salida) return 0;
   const bruto=parseTime(rec.salida)-parseTime(rec.entrada);
+  const jornadaMs=(parseFloat(config.jornada||8))*3600000;
   const almuerzoMs=(parseFloat(config.almuerzo||1))*3600000;
+  // Solo descontar almuerzo si la jornada supera la jornada base
+  if(bruto<=jornadaMs) return Math.max(0,bruto);
   return Math.max(0, bruto-almuerzoMs);
 }
 function calcQuincena(data){
@@ -632,9 +635,11 @@ function checkReminder(now){
       new Notification('⏰ ¡Registra tu entrada!',{body:diff===0?'Son las '+hhmm+'. Abre la app y marca tu ingreso.':'Son las '+hhmm+'. Lleva '+diff+' min sin registrar ingreso.'});
       return;
     }
-    if(ahoraMs>inicioMs&&(ahoraMs-inicioMs)%10===0){
-      lastReminderKey=rKey;
-      new Notification('⏰ Aún no registraste entrada',{body:`Pasaron ${ahoraMs-inicioMs} min. Registra tu ingreso o marca Descanso.`});
+    const diff10=ahoraMs-inicioMs;
+    const repKey=`entrada-rep-${Math.floor(diff10/10)}`;
+    if(ahoraMs>inicioMs&&diff10%10===0&&!alarmaEnviadaHoy(repKey)){
+      lastReminderKey=rKey; marcarAlarmaHoy(repKey);
+      new Notification('⏰ Aún no registraste entrada',{body:`Pasaron ${diff10} min. Registra tu ingreso o marca Descanso.`});
       return;
     }
   }
@@ -758,8 +763,10 @@ function guardarEdicion(){
   if(salida){ rec.salida=redondear30(salida); } else delete rec.salida;
   const c=loadConfig();
   const totalMins=Math.round((parseFloat(c.jornada||8)+parseFloat(c.almuerzo||1))*60);
-  rec.salidaEstimada=addMinutesToHHMM(entrada,totalMins);
-  if(!salida) rec.proximaAlarmaS=rec.salidaEstimada;
+  rec.salidaEstimada=addMinutesToHHMM(redondear30(entrada),totalMins);
+  // Resetear alarma al editar entrada (evita que quede apuntando a hora vieja)
+  rec.proximaAlarmaS=rec.salidaEstimada;
+  rec.mostrarSnooze=false;
   saveData(data);
   document.getElementById('modal-editar').style.display='none';
   renderHoy(); renderHistorial(); renderGrafico();
@@ -964,7 +971,12 @@ function calcSueldo(){
 // ── Gráfico ──
 function renderGrafico(){
   const data=loadData(), config=loadConfig();
-  if(config.sueldo){ document.getElementById('gr-sueldo').value=config.sueldo; calcSueldo(); }
+  if(config.sueldo){
+    const el=document.getElementById('gr-sueldo');
+    if(el){ el.value=config.sueldo; }
+    // Recalcular siempre al cambiar quincena
+    setTimeout(calcSueldo,0);
+  }
   const jornada=parseFloat(config.jornada||8);
   const{start,end,label}=getQuincena();
   const q=calcQuincena(data);
