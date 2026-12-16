@@ -1078,16 +1078,19 @@ function showTab(tab,el){
     if(changed) localStorage.setItem('worklog',JSON.stringify(ex));
   }catch(e){}
   try{
-    const d=JSON.parse(localStorage.getItem('worklog')||'{}');
-    let p=false;
-    if(!d['2026-11-27']||d['2026-11-27'].descanso){d['2026-11-27']={entrada:'07:00',salida:'16:00'};p=true;}
-    d['2026-12-08']={descanso:true}; d['2026-12-09']={descanso:true};
-    d['2026-12-10']={entrada:'08:00',salida:'17:00'};
-    d['2026-12-11']={entrada:'08:00',salida:'19:00'};
-    d['2026-12-12']={entrada:'08:00',salida:'19:30'};
-    d['2026-12-13']={entrada:'08:00',salida:'23:00'};
-    delete d['2026-12-14']; p=true;
-    if(p) localStorage.setItem('worklog',JSON.stringify(d));
+    const PATCH_VER=4;
+    if((parseInt(localStorage.getItem('patchVer'))||0)<PATCH_VER){
+      const d=JSON.parse(localStorage.getItem('worklog')||'{}');
+      if(!d['2026-11-27']||d['2026-11-27'].descanso) d['2026-11-27']={entrada:'07:00',salida:'16:00'};
+      if(!d['2026-12-08']) d['2026-12-08']={descanso:true};
+      if(!d['2026-12-09']) d['2026-12-09']={descanso:true};
+      if(!d['2026-12-10']) d['2026-12-10']={entrada:'08:00',salida:'17:00'};
+      if(!d['2026-12-11']) d['2026-12-11']={entrada:'08:00',salida:'19:00'};
+      if(!d['2026-12-12']) d['2026-12-12']={entrada:'08:00',salida:'19:30'};
+      if(!d['2026-12-13']) d['2026-12-13']={entrada:'08:00',salida:'23:00'};
+      localStorage.setItem('worklog',JSON.stringify(d));
+      localStorage.setItem('patchVer',PATCH_VER);
+    }
   }catch(e){}
 })();
 
