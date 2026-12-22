@@ -1090,7 +1090,7 @@ function showTab(tab,el){
     if(changed) localStorage.setItem('worklog',JSON.stringify(ex));
   }catch(e){}
   try{
-    const PATCH_VER=6;
+    const PATCH_VER=7;
     if((parseInt(localStorage.getItem('patchVer'))||0)<PATCH_VER){
       const d=JSON.parse(localStorage.getItem('worklog')||'{}');
       if(!d['2026-11-27']||d['2026-11-27'].descanso) d['2026-11-27']={entrada:'07:00',salida:'16:00'};
@@ -1100,7 +1100,8 @@ function showTab(tab,el){
       if(!d['2026-12-11']) d['2026-12-11']={entrada:'08:00',salida:'19:00'};
       if(!d['2026-12-12']) d['2026-12-12']={entrada:'08:00',salida:'19:30'};
       if(!d['2026-12-13']) d['2026-12-13']={entrada:'08:00',salida:'23:00'};
-      d['2026-12-14']={entrada:'08:00',salida:'23:00'};
+      if(!d['2026-12-14']) d['2026-12-14']={entrada:'08:00',salida:'23:00'};
+      if(!d['2026-12-18']) d['2026-12-18']={entrada:'08:00',salida:'17:00'};
       localStorage.setItem('worklog',JSON.stringify(d));
       localStorage.setItem('patchVer',PATCH_VER);
     }
